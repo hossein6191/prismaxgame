@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STACK//ARM — A PrismaX Concept</title>
+<link rel="icon" href="https://raw.githubusercontent.com/hossein6191/prismaxphoto/main/px.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Bowlby+One&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #202020;
+  --cream: #DFD8D0;
+  --white: #FFFFFF;
+  --cream-dim: rgba(223, 216, 208, 0.5);
+  --cream-faint: rgba(223, 216, 208, 0.12);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--black);
+  color: var(--cream);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+a { color: inherit; }
+button { cursor: pointer; border: none; font-family: inherit; }
+input { font-family: inherit; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--cream-dim); }
+
+/* Noise + vignette atmosphere */
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.87, 0 0 0 0 0.85, 0 0 0 0 0.82, 0 0 0 0.05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  pointer-events: none; z-index: 1; opacity: 0.6;
+}
+body::after {
+  content: ''; position: fixed; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.5) 100%);
+  pointer-events: none; z-index: 1;
+}
+
+/* Scroll spacer creates scrollable area; pages are fixed and cross-fade */
+.scroll-spacer {
+  position: absolute; top: 0; left: 0; width: 1px;
+  pointer-events: none;
+}
+
+.pages {
+  position: fixed; inset: 0; z-index: 2;
+}
+.page {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 40px 24px;
+  will-change: opacity, transform;
+}
+
+/* Nav dots */
+.nav-dots {
+  position: fixed; right: 32px; top: 50%;
+  transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 14px;
+  z-index: 50;
+}
+.nav-dot {
+  width: 8px; height: 8px;
+  border: 1px solid var(--cream-dim);
+  border-radius: 50%; cursor: pointer;
+  transition: all 0.3s;
+}
+.nav-dot.active { background: var(--cream); transform: scale(1.4); }
+@media (max-width: 768px) { .nav-dots { display: none; } }
+
+/* HERO */
+.hero-logo {
+  height: 64px; margin-bottom: 32px;
+  opacity: 0.95;
+}
+.hero-tagline {
+  font-size: 11px; letter-spacing: 0.4em;
+  color: var(--cream); opacity: 0.6;
+  margin-bottom: 16px; text-transform: uppercase;
+}
+.hero-title {
+  font-family: 'Bowlby One', sans-serif;
+  font-size: clamp(56px, 13vw, 140px);
+  letter-spacing: 0.02em;
+  color: var(--white); line-height: 0.9;
+  margin-bottom: 16px; text-align: center;
+}
+.hero-sub {
+  max-width: 420px;
+  font-size: 13px; line-height: 1.8;
+  color: var(--cream); opacity: 0.7;
+  margin-top: 24px; text-align: center;
+}
+.scroll-hint {
+  position: absolute; bottom: 32px;
+  font-size: 9px; letter-spacing: 0.4em;
+  color: var(--cream); opacity: 0.4;
+  animation: bob 2s ease-in-out infinite;
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(8px); }
+}
+
+/* TITLES */
+.page-title {
+  font-family: 'Bowlby One', sans-serif;
+  font-size: clamp(44px, 9vw, 88px);
+  letter-spacing: 0.02em;
+  color: var(--white); line-height: 0.9;
+  margin-bottom: 16px; text-align: center;
+}
+.page-subtitle {
+  font-size: 11px; letter-spacing: 0.4em;
+  opacity: 0.55; margin-bottom: 48px; text-align: center;
+}
+
+/* HOW grid */
+.how-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px; max-width: 720px; width: 100%;
+}
+@media (max-width: 600px) { .how-grid { grid-template-columns: 1fr; gap: 12px; } }
+.how-card {
+  border: 1px solid var(--cream-faint);
+  background: rgba(223, 216, 208, 0.03);
+  padding: 24px; position: relative;
+  transition: transform 0.2s, background 0.2s;
+}
+.how-card:hover {
+  transform: translateY(-4px);
+  background: rgba(223, 216, 208, 0.06);
+}
+.how-num {
+  font-family: 'Bowlby One', sans-serif;
+  font-size: 32px; color: var(--cream);
+  opacity: 0.2;
+  position: absolute; top: 12px; right: 16px;
+}
+.how-card h3 {
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 0.18em; margin-bottom: 12px;
+  text-transform: uppercase; color: var(--white);
+}
+.how-card p {
+  font-size: 12.5px; line-height: 1.75; opacity: 0.75;
+}
+
+/* PLAY */
+.name-input {
+  background: transparent;
+  border: 1px solid var(--cream-dim);
+  color: var(--white);
+  padding: 18px 24px;
+  font-size: 14px; letter-spacing: 0.2em;
+  text-align: center;
+  width: 320px; max-width: 90vw;
+  text-transform: uppercase; font-weight: 500;
+  margin-top: 16px;
+}
+.name-input::placeholder { color: var(--cream); opacity: 0.3; }
+.name-input:focus { outline: none; border-color: var(--cream); }
+
+.btn-primary {
+  background: var(--cream); color: var(--black);
+  padding: 18px 56px;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase; margin-top: 20px;
+  transition: transform 0.15s, background 0.15s;
+}
+.btn-primary:hover { transform: scale(1.04); background: var(--white); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* LEADERBOARD */
+.lb-container { width: 100%; max-width: 600px; margin: 0 auto; }
+.lb-list { border-top: 1px solid var(--cream-faint); margin-bottom: 24px; }
+.lb-row {
+  display: grid;
+  grid-template-columns: 40px 1fr auto auto;
+  gap: 16px; padding: 13px 12px;
+  border-bottom: 1px solid var(--cream-faint);
+  align-items: center;
+  font-size: 13px; letter-spacing: 0.05em;
+  transition: background 0.15s;
+}
+.lb-row:hover { background: rgba(223, 216, 208, 0.04); }
+.lb-row.you { background: var(--cream); color: var(--black); }
+.lb-row.you:hover { background: var(--cream); }
+.lb-rank {
+  font-family: 'Bowlby One', sans-serif; font-size: 16px;
+}
+.lb-name {
+  font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.15em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lb-blocks {
+  font-size: 10px; opacity: 0.6; letter-spacing: 0.2em;
+}
+.lb-row.you .lb-blocks { opacity: 0.7; }
+.lb-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800; font-size: 18px;
+  text-align: right; font-variant-numeric: tabular-nums;
+}
+.lb-empty {
+  text-align: center; padding: 40px;
+  opacity: 0.5; font-size: 12px; letter-spacing: 0.2em;
+}
+
+/* Footer inside LB page */
+.lb-footer {
+  display: flex; justify-content: space-between;
+  align-items: center; width: 100%;
+  padding-top: 20px;
+  border-top: 1px solid var(--cream-faint);
+  flex-wrap: wrap; gap: 16px;
+}
+.footer-left { display: flex; align-items: center; gap: 12px; }
+.footer-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--cream-dim);
+  object-fit: cover;
+}
+.footer-credit {
+  font-size: 10px; letter-spacing: 0.14em; line-height: 1.7;
+}
+.footer-credit b { color: var(--white); font-weight: 700; }
+.footer-credit a {
+  color: var(--white); text-decoration: none;
+  border-bottom: 1px solid var(--cream-dim); padding-bottom: 1px;
+}
+.footer-credit small {
+  font-size: 8px; opacity: 0.5;
+  letter-spacing: 0.18em; display: block;
+}
+.footer-right { display: flex; align-items: center; gap: 12px; }
+.footer-px { height: 24px; opacity: 0.6; }
+.footer-x {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px;
+  border: 1px solid var(--cream-dim);
+  border-radius: 50%; transition: all 0.2s;
+}
+.footer-x:hover { background: var(--cream); }
+.footer-x img {
+  width: 12px; height: 12px; filter: invert(1);
+}
+.footer-x:hover img { filter: invert(0); }
+
+/* GAME OVERLAY */
+.game-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--black); display: none;
+}
+.game-overlay.active { display: block; }
+.game-overlay::before {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(223, 216, 208, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(223, 216, 208, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none; z-index: 1;
+}
+#game-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; z-index: 2;
+}
+.game-hud {
+  position: absolute; top: 0; left: 0; right: 0;
+  padding: 22px 24px;
+  display: flex; justify-content: space-between;
+  z-index: 10; pointer-events: none;
+}
+.game-brand {
+  font-family: 'Bowlby One', sans-serif;
+  font-size: 13px; color: var(--white);
+  letter-spacing: 0.04em; line-height: 1;
+}
+.game-brand-sub {
+  font-size: 7px; color: var(--cream); opacity: 0.55;
+  margin-top: 5px; letter-spacing: 0.25em;
+}
+.game-stats {
+  text-align: right; font-size: 8px;
+  color: var(--cream); opacity: 0.7;
+  letter-spacing: 0.2em; line-height: 1.8;
+}
+.game-stats b { color: var(--white); font-weight: 700; }
+.game-score {
+  position: absolute; top: 82px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 10; text-align: center; pointer-events: none;
+}
+.game-score-label {
+  font-size: 8px; letter-spacing: 0.35em;
+  color: var(--cream); opacity: 0.5; margin-bottom: 4px;
+}
+.game-score-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 54px; font-weight: 800;
+  color: var(--white); line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.1s;
+}
+.game-score-value.bump { transform: scale(1.1); }
+.game-combo {
+  margin-top: 10px; font-size: 10px;
+  letter-spacing: 0.25em; color: var(--white);
+  opacity: 0; transition: opacity 0.2s; font-weight: 700;
+}
+.game-combo.active { opacity: 1; }
+.game-controls {
+  position: absolute; bottom: 28px;
+  left: 0; right: 0; text-align: center;
+  z-index: 10; pointer-events: none;
+  font-size: 9px; letter-spacing: 0.4em;
+  color: var(--cream); opacity: 0.45;
+}
+
+.flash {
+  position: absolute; inset: 0;
+  background: var(--white); opacity: 0;
+  pointer-events: none; z-index: 50;
+}
+.flash.show { animation: flashAnim 0.3s ease-out; }
+@keyframes flashAnim { 0%{opacity:0;} 20%{opacity:0.15;} 100%{opacity:0;} }
+
+.popup {
+  position: absolute; top: 45%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Bowlby One', sans-serif;
+  font-size: 22px; color: var(--white);
+  opacity: 0; pointer-events: none; z-index: 60;
+  letter-spacing: 0.04em; white-space: nowrap;
+  text-shadow: 0 0 30px rgba(223, 216, 208, 0.5);
+}
+.popup.show { animation: popupAnim 0.9s ease-out; }
+@keyframes popupAnim {
+  0% { opacity: 0; transform: translate(-50%, -10%) scale(0.5); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -130%) scale(1); }
+}
+
+.gameover {
+  position: absolute; inset: 0;
+  background: rgba(32, 32, 32, 0.95);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 100; opacity: 0; pointer-events: none;
+  transition: opacity 0.4s; padding: 24px;
+}
+.gameover.active { opacity: 1; pointer-events: auto; }
+.over-title {
+  font-family: 'Bowlby One', sans-serif;
+  font-size: 34px; color: var(--white);
+  letter-spacing: 0.04em; margin-bottom: 4px;
+}
+.over-sub {
+  font-size: 9px; letter-spacing: 0.35em;
+  color: var(--cream); opacity: 0.5;
+  margin-bottom: 40px; text-align: center;
+}
+.over-sub.new-best { color: var(--white); opacity: 1; }
+.over-stats { display: flex; gap: 40px; margin-bottom: 40px; }
+.over-stat { text-align: center; }
+.over-stat-label {
+  font-size: 8px; letter-spacing: 0.3em;
+  color: var(--cream); opacity: 0.5; margin-bottom: 8px;
+}
+.over-stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 32px; font-weight: 800;
+  color: var(--white); font-variant-numeric: tabular-nums;
+}
+.over-actions {
+  display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+}
+.btn-secondary {
+  background: transparent; color: var(--cream);
+  padding: 16px 28px;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.3em; text-transform: uppercase;
+  border: 1px solid var(--cream-dim);
+  transition: all 0.15s;
+}
+.btn-secondary:hover { border-color: var(--cream); color: var(--white); }
+
+/* Loading */
+.loading {
+  position: fixed; inset: 0;
+  background: var(--black); z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bowlby One', sans-serif;
+  font-size: 24px; color: var(--white);
+  letter-spacing: 0.05em;
+  transition: opacity 0.5s, visibility 0.5s;
+}
+.loading.hidden { opacity: 0; visibility: hidden; }
+
+@media (max-width: 480px) {
+  .game-score-value { font-size: 42px; }
+  .over-stats { gap: 20px; }
+  .over-stat-value { font-size: 24px; }
+  .over-stat-label { font-size: 7px; }
+  .btn-primary { padding: 16px 32px; font-size: 11px; }
+  .lb-row { grid-template-columns: 36px 1fr auto auto; font-size: 11px; gap: 10px; padding: 11px 8px; }
+  .lb-score { font-size: 16px; }
+  .lb-blocks { font-size: 9px; }
+}
+@media (max-height: 720px) {
+  .hero-logo { height: 56px; margin-bottom: 24px; }
+  .page-subtitle { margin-bottom: 36px; }
+}
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading">STACK//ARM</div>
+
+<div class="scroll-spacer" id="scroll-spacer"></div>
+
+<div class="nav-dots" id="nav-dots">
+  <div class="nav-dot active" data-page="0"></div>
+  <div class="nav-dot" data-page="1"></div>
+  <div class="nav-dot" data-page="2"></div>
+  <div class="nav-dot" data-page="3"></div>
+</div>
+
+<main class="pages" id="pages">
+
+  <!-- PAGE 0: HERO -->
+  <section class="page" data-page="0">
+    <img class="hero-logo" src="https://raw.githubusercontent.com/hossein6191/prismaxphoto/main/logo-prismax-02.jpg" alt="PrismaX" onerror="this.style.display='none'">
+    <div class="hero-tagline">A PRISMAX CONCEPT GAME</div>
+    <h1 class="hero-title">STACK//ARM</h1>
+    <p class="hero-sub">Operate a robot arm. Stack the blocks. Time your drops perfectly. Inspired by how PrismaX operators teach real robots to do real things.</p>
+    <div class="scroll-hint">↓ SCROLL ↓</div>
+  </section>
+
+  <!-- PAGE 1: HOW IT WORKS -->
+  <section class="page" data-page="1">
+    <h2 class="page-title">HOW IT WORKS</h2>
+    <div class="page-subtitle">— FOUR THINGS TO KNOW —</div>
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-num">01</div>
+        <h3>Watch the Arm</h3>
+        <p>A robot arm holds a block and swings it across the top of the screen.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">02</div>
+        <h3>Drop the Block</h3>
+        <p>Tap or press SPACE to release. The block falls onto the stack below.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">03</div>
+        <h3>Aim Perfect</h3>
+        <p>Land it dead-center for a bonus. Misalign and the off-center part falls off.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-num">04</div>
+        <h3>Build Combos</h3>
+        <p>Multiple perfects stack a multiplier. Miss the stack entirely — game over.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: PLAY -->
+  <section class="page" data-page="2">
+    <div class="hero-tagline">READY?</div>
+    <h2 class="page-title">YOUR TURN</h2>
+    <p class="hero-sub" style="margin-bottom: 16px;">Enter your handle to join the global leaderboard. Same name only updates if you beat your previous best.</p>
+    <input class="name-input" id="name-input" placeholder="ENTER HANDLE" maxlength="14">
+    <button class="btn-primary" id="play-btn" disabled>START GAME</button>
+  </section>
+
+  <!-- PAGE 3: LEADERBOARD + FOOTER -->
+  <section class="page" data-page="3">
+    <h2 class="page-title">LEADERBOARD</h2>
+    <div class="page-subtitle">— GLOBAL TOP 10 —</div>
+    <div class="lb-container">
+      <div class="lb-list" id="lb-list">
+        <div class="lb-empty">LOADING...</div>
+      </div>
+      <div class="lb-footer">
+        <div class="footer-left">
+          <img class="footer-avatar" src="https://raw.githubusercontent.com/hossein6191/prismaxphoto/main/Untitled%20design%20(4).jpg" alt="Hellish" onerror="this.style.display='none'">
+          <div class="footer-credit">
+            MADE BY <a href="https://x.com/HossseinRezaei" target="_blank" rel="noopener"><b>HELLISH</b></a>
+            <small>FAN PROJECT · NOT AFFILIATED WITH PRISMAX</small>
+          </div>
+        </div>
+        <div class="footer-right">
+          <img class="footer-px" src="https://raw.githubusercontent.com/hossein6191/prismaxphoto/main/px.jpg" alt="PX" onerror="this.style.display='none'">
+          <a class="footer-x" href="https://x.com/HossseinRezaei" target="_blank" rel="noopener" aria-label="X / Twitter">
+            <img src="https://raw.githubusercontent.com/hossein6191/prismaxphoto/main/x.jpg" alt="X" onerror="this.parentNode.innerHTML='𝕏'">
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- GAME OVERLAY -->
+<div class="game-overlay" id="game-overlay">
+  <canvas id="game-canvas"></canvas>
+  <div class="game-hud">
+    <div>
+      <div class="game-brand">STACK//ARM</div>
+      <div class="game-brand-sub" id="game-player">PLAYER · —</div>
+    </div>
+    <div class="game-stats">
+      RUN <b id="run-num">001</b><br>
+      BLOCKS <b id="block-count">000</b>
+    </div>
+  </div>
+  <div class="game-score">
+    <div class="game-score-label">SCORE</div>
+    <div class="game-score-value" id="score-value">0</div>
+    <div class="game-combo" id="combo">COMBO ×2</div>
+  </div>
+  <div class="game-controls">TAP // SPACE TO DROP &nbsp;·&nbsp; ESC TO EXIT</div>
+  <div class="flash" id="flash"></div>
+  <div class="popup" id="popup"></div>
+  <div class="gameover" id="gameover">
+    <div class="over-title">RUN OVER</div>
+    <div class="over-sub" id="over-sub">— BLOCK MISSED —</div>
+    <div class="over-stats">
+      <div class="over-stat">
+        <div class="over-stat-label">SCORE</div>
+        <div class="over-stat-value" id="final-score">0</div>
+      </div>
+      <div class="over-stat">
+        <div class="over-stat-label">BEST</div>
+        <div class="over-stat-value" id="final-best">0</div>
+      </div>
+      <div class="over-stat">
+        <div class="over-stat-label">BLOCKS</div>
+        <div class="over-stat-value" id="final-blocks">0</div>
+      </div>
+    </div>
+    <div class="over-actions">
+      <button class="btn-secondary" id="exit-btn">VIEW LEADERBOARD</button>
+      <button class="btn-primary" id="restart-btn">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================
+// CONFIG
+// ============================================
+const COLORS = { black: '#202020', cream: '#DFD8D0', white: '#FFFFFF' };
+const GAME = {
+  blockHeight: 28,
+  initialWidth: 240,
+  perfectThreshold: 7,
+  currentY: 220,
+  initialSpeed: 1.6,
+  speedPerBlock: 0.07,
+  maxSpeed: 5.2,
+  scorePerBlock: 10,
+  perfectBase: 50
+};
+
+// ============================================
+// STATE
+// ============================================
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+let W = 0, H = 0;
+let stack = [], currentBlock = null, particles = [];
+let score = 0, combo = 0, blockCount = 0, bestScore = 0, runNum = 1;
+let perfectPulse = 0, armWobble = 0;
+let gameStarted = false, gameOver = false;
+let playerName = '';
+
+// ============================================
+// AUDIO — chord-based, satisfying
+// ============================================
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tone(f1, f2, dur, vol, type = 'triangle') {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(f1, now);
+  if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(vol, now + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.start(now); osc.stop(now + dur);
+}
+const soundDrop = () => { tone(140, 90, 0.12, 0.16, 'triangle'); tone(70, 50, 0.08, 0.1, 'sine'); };
+const soundPerfect = () => {
+  tone(523.25, 523.25, 0.35, 0.13, 'triangle');
+  setTimeout(() => tone(659.25, 659.25, 0.35, 0.11, 'triangle'), 45);
+  setTimeout(() => tone(783.99, 783.99, 0.4, 0.09, 'triangle'), 90);
+  setTimeout(() => tone(1046.5, 1046.5, 0.45, 0.06, 'sine'), 135);
+};
+const soundCombo = (lv) => {
+  const base = 440 + Math.min(lv, 8) * 30;
+  tone(base, base * 1.5, 0.18, 0.1, 'triangle');
+};
+const soundOver = () => {
+  tone(220, 165, 0.3, 0.15, 'triangle');
+  setTimeout(() => tone(165, 110, 0.35, 0.13, 'triangle'), 180);
+  setTimeout(() => tone(110, 73, 0.5, 0.11, 'triangle'), 380);
+};
+const soundClick = () => tone(800, 600, 0.04, 0.08, 'square');
+
+// ============================================
+// BACKEND API
+// ============================================
+async function apiGetLeaderboard() {
+  try {
+    const r = await fetch('/api/leaderboard?limit=10');
+    if (!r.ok) return null;
+    const data = await r.json();
+    return data.leaderboard || [];
+  } catch (e) { return null; }
+}
+async function apiSubmitScore(name, score, blocks) {
+  try {
+    const r = await fetch('/api/score', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, score, blocks })
+    });
+    return await r.json();
+  } catch (e) { return { updated: false, error: 'Network error' }; }
+}
+async function refreshLeaderboard() {
+  const data = await apiGetLeaderboard();
+  const el = document.getElementById('lb-list');
+  if (data === null) {
+    el.innerHTML = '<div class="lb-empty">BACKEND UNREACHABLE</div>';
+    return;
+  }
+  if (data.length === 0) {
+    el.innerHTML = '<div class="lb-empty">NO RUNS YET — BE THE FIRST</div>';
+    return;
+  }
+  el.innerHTML = data.slice(0, 10).map((e, i) => {
+    const isYou = playerName && e.name.toLowerCase() === playerName.toLowerCase();
+    return `<div class="lb-row ${isYou ? 'you' : ''}">
+      <div class="lb-rank">${String(i + 1).padStart(2, '0')}</div>
+      <div class="lb-name">${escapeHtml(e.name)}</div>
+      <div class="lb-blocks">${e.blocks} BLOCKS</div>
+      <div class="lb-score">${e.score}</div>
+    </div>`;
+  }).join('');
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+// ============================================
+// SCROLL DISSOLVE — pages cross-fade smoothly
+// ============================================
+const pageEls = document.querySelectorAll('.page');
+const navDots = document.querySelectorAll('.nav-dot');
+const totalPages = pageEls.length;
+let currentPageIndex = 0;
+
+function setupScroll() {
+  document.getElementById('scroll-spacer').style.height = (totalPages * 100) + 'vh';
+}
+
+function updateScroll() {
+  const scrollY = window.scrollY;
+  const vh = window.innerHeight;
+  const exactPage = scrollY / vh;
+
+  pageEls.forEach((page, i) => {
+    const dist = exactPage - i;
+    let opacity;
+    if (Math.abs(dist) >= 1) {
+      opacity = 0;
+    } else {
+      // Smoothstep: smooth cross-fade
+      const t = 1 - Math.abs(dist);
+      opacity = t * t * (3 - 2 * t);
+    }
+    page.style.opacity = opacity;
+    // Subtle translateY for "page" motion feel
+    const translateY = -dist * 40;
+    page.style.transform = `translate3d(0, ${translateY}px, 0)`;
+    page.style.pointerEvents = opacity > 0.5 ? 'auto' : 'none';
+  });
+
+  const newPage = Math.round(exactPage);
+  if (newPage !== currentPageIndex && newPage >= 0 && newPage < totalPages) {
+    currentPageIndex = newPage;
+    navDots.forEach((d, i) => d.classList.toggle('active', i === currentPageIndex));
+  }
+}
+
+navDots.forEach(dot => {
+  dot.addEventListener('click', () => {
+    const idx = parseInt(dot.dataset.page);
+    window.scrollTo({ top: idx * window.innerHeight, behavior: 'smooth' });
+  });
+});
+
+// ============================================
+// CANVAS RESIZE
+// ============================================
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// ============================================
+// GAME LOGIC
+// ============================================
+function openGame() {
+  document.getElementById('game-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  resize();
+  reset();
+  gameStarted = true;
+}
+function closeGame() {
+  document.getElementById('game-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+  gameStarted = false;
+  gameOver = false;
+}
+function reset() {
+  stack = [{ x: W/2 - GAME.initialWidth/2, width: GAME.initialWidth }];
+  score = 0; combo = 0; blockCount = 0; particles = [];
+  gameOver = false;
+  spawnBlock();
+  document.getElementById('gameover').classList.remove('active');
+  updateHUD();
+}
+function spawnBlock() {
+  const top = stack[stack.length - 1];
+  const speed = Math.min(GAME.initialSpeed + stack.length * GAME.speedPerBlock, GAME.maxSpeed);
+  const startLeft = Math.random() > 0.5;
+  currentBlock = {
+    x: startLeft ? -top.width : W,
+    width: top.width,
+    dir: startLeft ? 1 : -1,
+    speed
+  };
+}
+function drop() {
+  if (!gameStarted || gameOver || !currentBlock) return;
+  const top = stack[stack.length - 1];
+  const left = Math.max(currentBlock.x, top.x);
+  const right = Math.min(currentBlock.x + currentBlock.width, top.x + top.width);
+  const overlap = right - left;
+  if (overlap <= 0) { soundOver(); endGame(); return; }
+  const offset = Math.abs(currentBlock.x - top.x);
+  const isPerfect = offset < GAME.perfectThreshold;
+  blockCount++;
+  if (isPerfect) {
+    combo++;
+    const pts = GAME.perfectBase * Math.max(1, combo);
+    score += pts;
+    stack.push({ x: top.x, width: top.width });
+    soundPerfect();
+    if (combo >= 2) soundCombo(combo);
+    perfectPulse = 1;
+    showFlash();
+    showPopup(combo > 1 ? `PERFECT ×${combo + 1}  +${pts}` : `PERFECT  +${pts}`);
+    armWobble = -8;
+  } else {
+    const cX = currentBlock.x < top.x ? currentBlock.x : top.x + top.width;
+    if (offset > 1) {
+      particles.push({
+        x: cX, y: GAME.currentY,
+        width: offset, height: GAME.blockHeight,
+        vy: 0, rot: 0, rotSpeed: (Math.random() - 0.5) * 0.25
+      });
+    }
+    combo = 0;
+    score += GAME.scorePerBlock;
+    stack.push({ x: left, width: overlap });
+    soundDrop();
+    armWobble = -4;
+  }
+  bumpScore();
+  spawnBlock();
+  updateHUD();
+}
+async function endGame() {
+  gameOver = true;
+  currentBlock = null;
+  const wasNewBest = score > bestScore;
+  if (wasNewBest) bestScore = score;
+  runNum++;
+
+  let submitResult = null;
+  if (playerName && score > 0) {
+    submitResult = await apiSubmitScore(playerName, score, blockCount);
+    await refreshLeaderboard();
+  }
+
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-best').textContent = bestScore;
+  document.getElementById('final-blocks').textContent = blockCount;
+  const sub = document.getElementById('over-sub');
+  if (submitResult && submitResult.updated) {
+    sub.textContent = `— NEW BEST · RANK #${submitResult.rank} —`;
+    sub.classList.add('new-best');
+  } else if (wasNewBest && score > 0) {
+    sub.textContent = '— NEW PERSONAL BEST —';
+    sub.classList.add('new-best');
+  } else {
+    sub.textContent = '— BLOCK MISSED —';
+    sub.classList.remove('new-best');
+  }
+  document.getElementById('gameover').classList.add('active');
+}
+function updateHUD() {
+  document.getElementById('score-value').textContent = score;
+  document.getElementById('block-count').textContent = String(blockCount).padStart(3, '0');
+  document.getElementById('run-num').textContent = String(runNum).padStart(3, '0');
+  document.getElementById('game-player').textContent = 'PLAYER · ' + (playerName.toUpperCase() || '—');
+  const c = document.getElementById('combo');
+  if (combo > 0) { c.textContent = `COMBO ×${combo + 1}`; c.classList.add('active'); }
+  else c.classList.remove('active');
+}
+function bumpScore() {
+  const el = document.getElementById('score-value');
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function showFlash() {
+  const f = document.getElementById('flash');
+  f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
+}
+function showPopup(t) {
+  const p = document.getElementById('popup');
+  p.textContent = t;
+  p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+}
+
+// ============================================
+// UPDATE/RENDER LOOP
+// ============================================
+function update() {
+  if (gameStarted && !gameOver && currentBlock) {
+    currentBlock.x += currentBlock.dir * currentBlock.speed;
+    if (currentBlock.x + currentBlock.width > W && currentBlock.dir > 0) currentBlock.dir = -1;
+    if (currentBlock.x < 0 && currentBlock.dir < 0) currentBlock.dir = 1;
+  }
+  for (let p of particles) {
+    p.vy += 0.7; p.y += p.vy; p.rot += p.rotSpeed;
+  }
+  particles = particles.filter(p => p.y < H + 200);
+  perfectPulse *= 0.9;
+  armWobble *= 0.85;
+}
+function getStackY(idx) {
+  return GAME.currentY + GAME.blockHeight + ((stack.length - 1) - idx) * GAME.blockHeight;
+}
+function render() {
+  if (!gameStarted) return;
+  ctx.clearRect(0, 0, W, H);
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const y = getStackY(i);
+    if (y > H + GAME.blockHeight) break;
+    drawBlock(stack[i].x, y, stack[i].width);
+  }
+  if (currentBlock && !gameOver) {
+    const y = GAME.currentY + armWobble;
+    drawBlock(currentBlock.x, y, currentBlock.width);
+    drawArm(currentBlock.x + currentBlock.width / 2, y);
+  }
+  for (let p of particles) {
+    ctx.save();
+    ctx.translate(p.x + p.width/2, p.y + p.height/2);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = COLORS.cream;
+    ctx.fillRect(-p.width/2, -p.height/2, p.width, p.height);
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    ctx.fillRect(-p.width/2, p.height/2 - 1, p.width, 1);
+    ctx.restore();
+  }
+  if (perfectPulse > 0.02) {
+    ctx.fillStyle = `rgba(255,255,255,${perfectPulse * 0.06})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+function drawBlock(x, y, w) {
+  ctx.fillStyle = COLORS.cream;
+  ctx.fillRect(x, y, w, GAME.blockHeight);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(x, y, w, 1.5);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(x, y + GAME.blockHeight - 1.5, w, 1.5);
+  ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  ctx.fillRect(x, y, 1, GAME.blockHeight);
+  ctx.fillRect(x + w - 1, y, 1, GAME.blockHeight);
+}
+function drawArm(cx, blockTopY) {
+  const shaftW = 5, headW = 50, headH = 9, clawH = 10, clawW = 4;
+  ctx.fillStyle = COLORS.cream;
+  ctx.fillRect(cx - shaftW/2, 0, shaftW, blockTopY - headH - clawH);
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fillRect(cx - shaftW/2, 0, 1, blockTopY - headH - clawH);
+  const headY = blockTopY - headH - clawH;
+  ctx.fillStyle = COLORS.cream;
+  ctx.fillRect(cx - headW/2, headY, headW, headH);
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fillRect(cx - headW/2, headY, headW, 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.fillRect(cx - headW/2, headY + headH - 1, headW, 1);
+  ctx.fillStyle = COLORS.cream;
+  ctx.fillRect(cx - headW/2 + 3, headY + headH, clawW, clawH);
+  ctx.fillRect(cx + headW/2 - 3 - clawW, headY + headH, clawW, clawH);
+  ctx.fillStyle = combo > 0 ? COLORS.white : 'rgba(255,255,255,0.5)';
+  ctx.beginPath();
+  ctx.arc(cx, headY + headH/2, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+function loop() {
+  update(); render();
+  requestAnimationFrame(loop);
+}
+
+// ============================================
+// INPUT
+// ============================================
+function tap(e) {
+  if (e) e.preventDefault();
+  initAudio();
+  if (!gameStarted || gameOver) return;
+  drop();
+}
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && gameStarted) {
+    e.preventDefault();
+    if (gameOver) reset();
+    else tap();
+  }
+  if (e.code === 'Escape' && gameStarted) closeGame();
+});
+canvas.addEventListener('click', tap);
+canvas.addEventListener('touchstart', tap, { passive: false });
+
+// ============================================
+// UI
+// ============================================
+const playBtn = document.getElementById('play-btn');
+const nameInput = document.getElementById('name-input');
+function validateName() {
+  playBtn.disabled = nameInput.value.trim().length < 2;
+}
+nameInput.addEventListener('input', () => {
+  nameInput.value = nameInput.value.replace(/[^A-Za-z0-9_\-]/g, '').slice(0, 14);
+  validateName();
+});
+playBtn.addEventListener('click', () => {
+  const v = nameInput.value.trim();
+  if (v.length < 2) return;
+  initAudio(); soundClick();
+  playerName = v;
+  openGame();
+});
+document.getElementById('restart-btn').addEventListener('click', () => {
+  initAudio(); soundClick();
+  reset();
+});
+document.getElementById('exit-btn').addEventListener('click', () => {
+  initAudio(); soundClick();
+  closeGame();
+  window.scrollTo({ top: 3 * window.innerHeight, behavior: 'smooth' });
+});
+
+// ============================================
+// EVENT LISTENERS
+// ============================================
+window.addEventListener('resize', () => {
+  setupScroll(); resize(); updateScroll();
+});
+let scrollScheduled = false;
+window.addEventListener('scroll', () => {
+  if (!scrollScheduled) {
+    scrollScheduled = true;
+    requestAnimationFrame(() => {
+      updateScroll();
+      scrollScheduled = false;
+    });
+  }
+}, { passive: true });
+
+// ============================================
+// INIT
+// ============================================
+async function init() {
+  setupScroll();
+  resize();
+  updateScroll();
+  await refreshLeaderboard();
+  validateName();
+  requestAnimationFrame(loop);
+  setTimeout(() => {
+    document.getElementById('loading').classList.add('hidden');
+  }, 300);
+}
+init();
+</script>
+</body>
+</html>
